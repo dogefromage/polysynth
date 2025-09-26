@@ -59,7 +59,7 @@ void Keybed::updateKey(const int key, const MatrixLevel currentLevel) {
             if (handleKeyUp) {
                 handleKeyUp(key);
             }
-            uint32_t retriggerTime = 10;
+            uint32_t retriggerTime = 5;
             scheduledKeyDowns.push_back({key, velocity, millis() + retriggerTime});
         } else {
             // play now
@@ -94,6 +94,20 @@ void Keybed::init() {
 }
 
 void Keybed::update() {
+    // do retriggering first -> makes sure its not cleared immediately
+    uint32_t currentMillis = millis();
+    for (auto iter = scheduledKeyDowns.begin(); iter != scheduledKeyDowns.end();) {
+        if (iter->timeMillis <= currentMillis) {
+            // trigger
+            if (handleKeyDown) {
+                handleKeyDown(iter->key, iter->velocity);
+            }
+            iter = scheduledKeyDowns.erase(iter);
+        } else {
+            iter++;
+        }
+    }
+
     isSustaining = !digitalRead(PIN_FTSW);
 
     MatrixLevel levels[NUM_KEYS];
@@ -144,20 +158,6 @@ void Keybed::update() {
 
     for (int i = 0; i < NUM_KEYS; i++) {
         updateKey(i, levels[i]);
-    }
-
-    // triggering
-    uint32_t currentMillis = millis();
-    for (auto iter = scheduledKeyDowns.begin(); iter != scheduledKeyDowns.end();) {
-        if (iter->timeMillis <= currentMillis) {
-            // trigger
-            if (handleKeyDown) {
-                handleKeyDown(iter->key, iter->velocity);
-            }
-            iter = scheduledKeyDowns.erase(iter);
-        } else {
-            iter++;
-        }
     }
 }
 
