@@ -60,22 +60,37 @@ void Envelope::update(float dt, bool gate) {
     }
 }
 
-void Lfo::update(float dt, bool gate) {
+template <typename T>
+int sgn(T val) {
+    return (T(0) < val) - (val < T(0));
+}
+
+void GatedLfo::update(float dt, bool gate) {
     if (!previousGate && gate) {
-        time = 0;
+        zeroAtNextCrossing = true;
     }
+
+    // amplitude handling
+    float amplitudeRate = MAXIMUM_AMPLITUDE_SLOPE;
+    if (delayTime > 1.0f / MAXIMUM_AMPLITUDE_SLOPE) {
+        amplitudeRate = 1.0f / delayTime;
+    }
+    amplitude += amplitudeRate * sgn(amplitudeTarget - amplitude);
+    amplitude = clamp01(amplitude);
+
     previousGate = gate;
-    if (time < delayTime) {
-        amplitude = 0;
-    } else {
-        // really basic linear amplitude
-        amplitude = min(1, (time - delayTime) * 50);
-    }
 
+    // sample sine
     x += 2 * M_PI * (frequency + drift) * dt;
-
+    float lastLevel = level;
     level = amplitude * sineApprox(x);
-    time += dt;
+
+    // zero crossing
+    if (zeroAtNextCrossing && lastLevel * level <= 0) {
+        zeroAtNextCrossing = false;
+        amplitude = 0;
+        level = 0;
+    }
 }
 
 void Voice::update(float dt, Patch* patch, int16_t* settings, float syncedLfoVoltage,
@@ -370,7 +385,7 @@ void Instrument::test() {
 }
 
 void Instrument::testChorus() {
-    Lfo lfo;
+    GatedLfo lfo;
     lfo.frequency = 0.1;
 
     while (1) {

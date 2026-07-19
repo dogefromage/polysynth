@@ -8,6 +8,8 @@
 #define MIXER_SAW 1
 #define MIXER_SQR 2
 
+#define MAXIMUM_AMPLITUDE_SLOPE 10.0f
+
 enum EnvelopeState {
     ENVELOPE_ATTACK,
     ENVELOPE_DECAY,
@@ -34,10 +36,11 @@ class Envelope {
     void update(float dt, bool gate);
 };
 
-class Lfo {
+class GatedLfo {
    public:
-    bool previousGate = false;
-    float delayTime = 0, time = 0, x = 0, level = 0, frequency = 1, drift = 0, amplitude = 1;
+    bool previousGate = false, zeroAtNextCrossing = false;
+    float x = 0, level = 0, frequency = 1, drift = 0;
+    float delayTime = 0, amplitude = 1, amplitudeTarget = 1;
     void update(float dt, bool gate);
 };
 
@@ -56,16 +59,16 @@ struct Voice {
     int schedulingTag = -1;  // higher signifies recent change
 
     Envelope env;
-    Lfo lfo;
+    GatedLfo lfo;
 
     // final values, uncorrected
-    float out_pitch, out_cutoff, out_pulse,
-        out_sub, out_resonance, out_amp;
+    float out_pitch, out_cutoff, out_pulse, out_sub, out_resonance, out_amp;
 
     TuningCorrection pitch_correction, cutoff_correction;
     float volume_correction = 1;
 
-    void update(float dt, Patch* patch, int16_t* settings, float syncedLfoLevel, float pitchBend, float modWheel);
+    void update(float dt, Patch* patch, int16_t* settings, float syncedLfoLevel, float pitchBend,
+                float modWheel);
 };
 
 class Instrument {
@@ -73,7 +76,7 @@ class Instrument {
     int mixer = MIXER_SAW;
     int chorusType = 0;
     int schedulingTagCounter = 0;
-    Lfo chorusLfoLeft, chorusLfoRight, syncedLfo;
+    GatedLfo chorusLfoLeft, chorusLfoRight, syncedLfo;
     float chorusMix = 1;
     float mainVolume = 1;
     float modCenter, pitchBendCenter;
