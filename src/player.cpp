@@ -10,11 +10,7 @@
 #include "midis.h"
 #include "utils.h"
 
-enum class ArpModes {
-    UP,
-    UPDOWN,
-    DOWN
-};
+enum class ArpModes { UP, UPDOWN, DOWN };
 
 Player& Player::getInstance() {
     return *Player::instance;
@@ -66,6 +62,7 @@ void Player::pushSequencerNote(int note) {
 
     if (noteBufferSize >= sequenceLength) {
         setState(PLSTATE_SEQ_PLAYING);
+        noteBufPosition = 0;
     }
 }
 
