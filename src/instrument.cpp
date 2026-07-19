@@ -89,7 +89,7 @@ void Voice::update(float dt, Patch* patch, int16_t* settings, float syncedLfoVol
     lfo.delayTime = 5 * faderLog(patch->faders[FD_LFO_DELAY]);
     lfo.update(dt, gate);
 
-    float lfoVoltage = patch->switches[SW_LFO_SYNC] ? syncedLfoVoltage : lfo.level;
+    float lfoVoltage = patch->switches[SW_LFO_SYNC] ? lfo.level : syncedLfoVoltage;
 
     env.update(dt, gate);
 
