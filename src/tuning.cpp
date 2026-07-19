@@ -77,8 +77,6 @@ float Instrument::measureFrequency(int voiceIndex, float semis, bool isFilter) {
     return freq;
 }
 
-#define TUNING_SAMPLES 10
-
 int Instrument::findTuningProfile(int voiceIndex, float semis_min, float semis_max, bool isFilter) {
     TuningCorrection* corr;
     if (isFilter) {
@@ -91,15 +89,17 @@ int Instrument::findTuningProfile(int voiceIndex, float semis_min, float semis_m
     corr->parabolic[1] = 1;
     corr->parabolic[2] = 0;
 
-    float x[TUNING_SAMPLES] = {0};
-    float y[TUNING_SAMPLES] = {0};
-    int successful_samples = 0;
+    constexpr int num_samples = 10;
 
-    float step = (semis_max - semis_min) / (TUNING_SAMPLES - 1);
+    float x[num_samples] = {0};
+    float y[num_samples] = {0};
+    int num_successful = 0;
+
+    float step = (semis_max - semis_min) / (num_samples - 1);
 
     // debugprintf("\n\nvoice, type, test_semis, test_freq, actual_semis\n");
 
-    for (int i = 0; i < TUNING_SAMPLES; i++) {
+    for (int i = 0; i < num_samples; i++) {
         float test_semis = semis_min + i * step;
         float test_freq = measureFrequency(voiceIndex, test_semis, isFilter);
         if (test_freq < 0.0) {
@@ -108,19 +108,19 @@ int Instrument::findTuningProfile(int voiceIndex, float semis_min, float semis_m
         float ideal_semis = idealFrequencyToSemis(test_freq);
         x[i] = ideal_semis;
         y[i] = test_semis;
-        successful_samples++;
+        num_successful++;
 
         debugprintf("%d, %s, %e, %e, %e\n",
                     voiceIndex, isFilter ? "cutoff" : "pitch", test_semis, test_freq, ideal_semis);
     }
 
-    if (successful_samples < 5) {
+    if (num_successful < 5) {
         debugprintf("[%d] (%s) too little samples!\n", voiceIndex, isFilter ? "cutoff" : "pitch");
         return 1;
     }
 
-    // solve LSQ
-    fit_parabola(x, y, TUNING_SAMPLES, corr->parabolic);
+    // fit_regression(x, y, num_successful, corr->parabolic);
+    fit_ransac(x, y, num_successful, corr->parabolic);
 
     // debugprintf("%-6d%-7s a+bx+cx^2: %-14e%-14e%-14e\n",
     //             voiceIndex, isFilter ? "cutoff" : "pitch", corr->parabolic[0], corr->parabolic[1], corr->parabolic[2]);

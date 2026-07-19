@@ -31,8 +31,7 @@ void solve_3x3(float A[3][3], float b[3], float x[3]) {
     }
 }
 
-// Fit a parabola y = a + bx + cx^2 using least squares
-void fit_parabola(float* x, float* y, int m, float* coefficients) {
+void fit_regression(float* x, float* y, int m, float* coefficients) {
     // Initialize sums for A^T A and A^T b
     float S[5] = {0};  // Sums: S0 = sum(1), S1 = sum(x), ..., S4 = sum(x^4)
     float T[3] = {0};  // T: T0 = sum(y), T1 = sum(x*y), T2 = sum(x^2*y)
@@ -65,17 +64,63 @@ void fit_parabola(float* x, float* y, int m, float* coefficients) {
     solve_3x3(ATA, ATb, coefficients);
 }
 
-// int main() {
-//     // Example data: y = 2 + 3x + 4x^2 with some noise
-//     int m = 5;
-//     float x[] = {1, 2, 3, 4, 5};
-//     float y[] = {9, 22, 43, 72, 109}; // Observed y values
-//     float coefficients[3];
+void random_index_subset(int* out, int k, int m) {
+    for (int i = 0; i < k; i++) {
+        bool is_unique = true;
+        do {
+            out[i] = rand() % m;
+            is_unique = true;
+            for (int j = 0; j < i - 1; j++) {
+                if (out[j] == out[i]) {
+                    is_unique = false;
+                }
+            }
+        } while (is_unique);
+    }
+}
 
-//     fit_parabola(x, y, m, coefficients);
+void fit_ransac(float* x, float* y, int m, float* coefficients) {
+    constexpr int num_iterations = 10;
+    constexpr int subset_size = 3;
+    constexpr float inlier_threshold = 0.03;  // semis
 
-//     debugprintf("Fitted coefficients: a = %.2f, b = %.2f, c = %.2f\n",
-//            coefficients[0], coefficients[1], coefficients[2]);
+    float best_ratio = 0;
+    float best_coefficients[3];
 
-//     return 0;
-// }
+    for (int i = 0; i < num_iterations; i++) {
+        float sub_x[subset_size], sub_y[subset_size];
+        int indices[subset_size];
+        random_index_subset(indices, subset_size, m);
+
+        for (int j = 0; j < subset_size; j++) {
+            sub_x[j] = x[indices[j]];
+            sub_y[j] = y[indices[j]];
+        }
+
+        fit_regression(sub_x, sub_y, subset_size, coefficients);
+
+        // find score
+        int inliers = 0;
+        for (int j = 0; j < m; j++) {
+            float a = coefficients[0];
+            float b = coefficients[1];
+            float c = coefficients[2];
+            float y_est = a + x[j] * (b + x[j] * c);
+
+            if (std::abs(y_est - y[j]) < inlier_threshold) {
+                inliers++;
+            }
+        }
+
+        float ratio = inliers / (float)m;
+        if (ratio > best_ratio) {
+            memcpy(best_coefficients, coefficients, 3);
+            best_ratio = ratio;
+        }
+    }
+
+    // set best
+    memcpy(coefficients, best_coefficients, 3);
+
+    debugprintf("ransac best_ratio: %.3f\n", best_ratio);
+}
