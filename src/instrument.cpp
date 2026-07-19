@@ -119,7 +119,14 @@ void Voice::update(float dt, Patch* patch, int16_t* settings, float syncedLfoVol
     float vibrato = vcoLfo + modVibratoFactor * modWheel;
     float tremolo = vcfLfo + modTremoloFactor * modWheel;
 
-    float pitchBendRange = settings[INS_BEND_OCTAVE] ? 12.0f : 2.0f;
+    float pitchBendRange = 2.0f;
+    if (settings[INS_BEND_OCTAVE]) {
+        if (pitchBend < 0) {
+            pitchBendRange = 36.0f;  // experiment
+        } else {
+            pitchBendRange = 12.0f;
+        }
+    }
     float pitchBendPitch = pitchBend * pitchBendRange;
 
     float pwm = faderLin(patch->faders[FD_PULSE_WIDTH]);
