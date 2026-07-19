@@ -78,7 +78,8 @@ void Lfo::update(float dt, bool gate) {
     time += dt;
 }
 
-void Voice::update(float dt, Patch* patch, int16_t* settings, float syncedLfoVoltage, float pitchBend, float modWheel) {
+void Voice::update(float dt, Patch* patch, int16_t* settings, float syncedLfoVoltage,
+                   float pitchBend, float modWheel) {
     env.attack = 10 * faderLog(patch->faders[FD_ATTACK]);
     env.decay = 10 * faderLog(patch->faders[FD_DECAY]);
     env.sustain = faderLin(patch->faders[FD_SUSTAIN]);
@@ -109,18 +110,11 @@ void Voice::update(float dt, Patch* patch, int16_t* settings, float syncedLfoVol
     float pwm = faderLin(patch->faders[FD_PULSE_WIDTH]);
     out_pitch = note + vibrato * lfoVoltage + pitchBendPitch;
     out_cutoff = vcfFreq + vcfKybd * note + tremolo * lfoVoltage + vcfEnv * env.level;
-    out_pulse = chooseValue(
-        0.5 + 0.5 * env.level * pwm,
-        0.5 + 0.5 * lfoVoltage * pwm,
-        pwm,
-        patch->switches[SW_VCO_PWM_SOURCE]);
+    out_pulse = chooseValue(0.5 + 0.5 * env.level * pwm, 0.5 + 0.5 * lfoVoltage * pwm, pwm,
+                            patch->switches[SW_VCO_PWM_SOURCE]);
     out_sub = faderLin(patch->faders[FD_SUB_OSCILLATOR]);
     out_resonance = 0.6 * faderLin(patch->faders[FD_RESONANCE]);
-    out_amp = 0.4 * chooseValue(
-                        env.level,
-                        gate ? 1.0 : 0,
-                        0.0,
-                        patch->switches[SW_AMP_SHAPE]);
+    out_amp = 0.4 * chooseValue(env.level, gate ? 1.0 : 0, 0.0, patch->switches[SW_AMP_SHAPE]);
 }
 
 Instrument::Instrument(PanelLedController& leds) : leds(leds) {
@@ -131,15 +125,8 @@ Instrument::Instrument(PanelLedController& leds) : leds(leds) {
 
     settings[INS_VOLUME] = 900;
 
-    float random_phase_offsets[] = {
-        0.1374f,
-        0.8649f,
-        0.5221f,
-        0.0376f,
-        0.9185f,
-        0.2713f,
-        0.6830f,
-        0.4507f};
+    float random_phase_offsets[] = {0.1374f, 0.8649f, 0.5221f, 0.0376f,
+                                    0.9185f, 0.2713f, 0.6830f, 0.4507f};
 
     for (int i = 0; i < ACTIVE_VOICES; i++) {
         // voices[i].lfo.time = 11.392183 * random_phase_offsets[i];
@@ -164,9 +151,11 @@ void Instrument::update(float dt) {
         voices[i].gate = voices[i % numVirtualVoices].gate;
     }
 
-    // instrSettings[INS_MOD_VCO], instrSettings[INS_MOD_VCF], instrSettings[INS_PITCHBEND], instrSettings[INS_MODWHEEL]
+    // instrSettings[INS_MOD_VCO], instrSettings[INS_MOD_VCF], instrSettings[INS_PITCHBEND],
+    // instrSettings[INS_MODWHEEL]
     float pitchBend = ((float)settings[INS_PITCHBEND] - pitchBendCenter) / 150.0f;
-    // printf("settings[INS_PITCHBEND]=%f, pitchBendCenter=%f, pitchBend=%f\n", (float)settings[INS_PITCHBEND], pitchBendCenter, pitchBend);
+    // printf("settings[INS_PITCHBEND]=%f, pitchBendCenter=%f, pitchBend=%f\n",
+    // (float)settings[INS_PITCHBEND], pitchBendCenter, pitchBend);
 
     const float pitchBendThreshold = 0.1;
     pitchBend -= clamp(pitchBend, -pitchBendThreshold, pitchBendThreshold);
@@ -207,19 +196,19 @@ void Instrument::update(float dt) {
             break;
         case 0b01:
             chorusMix = 0.8;
-            chorusVolumeFactor = 0.8;
+            chorusVolumeFactor = 1.0;
             chorusLfoLeft.frequency = 0.2;
             chorusLfoRight.frequency = 0.2;
             break;
         case 0b10:
             chorusMix = 0.6;
-            chorusVolumeFactor = 0.8;
+            chorusVolumeFactor = 1.0;
             chorusLfoLeft.frequency = 0.4;
             chorusLfoRight.frequency = 0.4;
             break;
         case 0b11:
             chorusMix = 0.1;
-            chorusVolumeFactor = 0.8;
+            chorusVolumeFactor = 0.95;
             chorusLfoLeft.frequency = 2.7;
             chorusLfoRight.frequency = 2.7;
             break;
@@ -229,9 +218,9 @@ void Instrument::update(float dt) {
     chorusLfoLeft.update(dt, false);
     chorusLfoRight.update(dt, false);
 
-    mainVolume = chorusVolumeFactor * (settings[INS_VOLUME] / 1024.0f);
-    // debugprintf("%.2f\n", mainVolume);
-    // delay(100);
+    float volume_fader_val = settings[INS_VOLUME] / 1024.0f;
+    mainVolume = chorusVolumeFactor * volume_fader_val;
+    mainVolume = 0.5 * mainVolume + 0.5;  // everything below 0.5 is basically silent
 }
 
 void Instrument::scheduleNoteOn(int note, int velocity) {
