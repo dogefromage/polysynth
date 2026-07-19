@@ -211,87 +211,28 @@ void Panel::test_print_raw_matrix() {
     }
 }
 
-const char* fader_names[] = {
-    "LFO_RATE",
-    "LFO_DELAY",
-    "VIBRATO",
-    "PULSE_WIDTH",
-    "SUB_OSCILLATOR",
-    "CUTOFF",
-    "RESONANCE",
-    "FILTER_ENVELOPE",
-    "FILTER_LFO",
-    "FILTER_KEYTRACK",
-    "ATTACK",
-    "DECAY",
-    "SUSTAIN",
-    "RELEASE",
-    "BP_BEND",
-    "BP_MOD",
-    "PB_MOD_VCO",
-    "PB_MOD_VCF",
-    "CTRL_RATE",
-    "OUTPUT_VOLUME"};
+const char* fader_names[] = {"LFO_RATE",       "LFO_DELAY",       "VIBRATO",   "PULSE_WIDTH",
+                             "SUB_OSCILLATOR", "CUTOFF",          "RESONANCE", "FILTER_ENVELOPE",
+                             "FILTER_LFO",     "FILTER_KEYTRACK", "ATTACK",    "DECAY",
+                             "SUSTAIN",        "RELEASE",         "BP_BEND",   "BP_MOD",
+                             "PB_MOD_VCO",     "PB_MOD_VCF",      "CTRL_RATE", "OUTPUT_VOLUME"};
 
 const char* switch_names[] = {
-    "AMP_SHAPE",
-    "VCO_PWM_SOURCE",
-    "LFO_SYNC",
-    "VCO_SQUARE",
-    "VCO_SAW",
-    "CHORUS_I",
-    "CHORUS_II",
-    "BEND_OCTAVE",
-    "RANGE_UP",
-    "RANGE_DOWN",
-    "HOLD",
-    "KEY_TRANSPOSE",
-    "MIDI_SYNC",
-    "ARP_EN",
-    "ARP_MODE",
-    "ARP_RANGE",
-    "SEQ_RECORD",
-    "SEQ_BLANK",
-    "PROG_LOAD",
-    "PROG_STORE",
-    "PROG_MIDI_CH",
-    "PROG_RETUNE",
-    "PROG_LOAD_PANEL",
-    "PROG_NUM_01",
-    "PROG_NUM_02",
-    "PROG_NUM_03",
-    "PROG_NUM_04",
-    "PROG_NUM_05",
-    "PROG_NUM_06",
-    "PROG_NUM_07",
-    "PROG_NUM_08",
-    "PROG_NUM_09",
-    "PROG_NUM_10",
-    "PROG_NUM_11",
-    "PROG_NUM_12",
-    "PROG_NUM_13",
-    "PROG_NUM_14",
-    "PROG_NUM_15",
-    "PROG_NUM_16",
+    "AMP_SHAPE",    "VCO_PWM_SOURCE", "LFO_SYNC",        "VCO_SQUARE",  "VCO_SAW",
+    "CHORUS_I",     "CHORUS_II",      "BEND_OCTAVE",     "RANGE_UP",    "RANGE_DOWN",
+    "HOLD",         "KEY_TRANSPOSE",  "MIDI_SYNC",       "ARP_EN",      "ARP_MODE",
+    "ARP_RANGE",    "SEQ_RECORD",     "SEQ_BLANK",       "PROG_LOAD",   "PROG_STORE",
+    "PROG_MIDI_CH", "PROG_RETUNE",    "PROG_LOAD_PANEL", "PROG_NUM_01", "PROG_NUM_02",
+    "PROG_NUM_03",  "PROG_NUM_04",    "PROG_NUM_05",     "PROG_NUM_06", "PROG_NUM_07",
+    "PROG_NUM_08",  "PROG_NUM_09",    "PROG_NUM_10",     "PROG_NUM_11", "PROG_NUM_12",
+    "PROG_NUM_13",  "PROG_NUM_14",    "PROG_NUM_15",     "PROG_NUM_16",
 };
 
 const char* fader_value_lines[] = {
-    "                ",
-    "_               ",
-    "__              ",
-    "___             ",
-    "____            ",
-    "_____           ",
-    "______          ",
-    "_______         ",
-    "________        ",
-    "_________       ",
-    "__________      ",
-    "___________     ",
-    "____________    ",
-    "_____________   ",
-    "______________  ",
-    "_______________ ",
+    "                ", "_               ", "__              ", "___             ",
+    "____            ", "_____           ", "______          ", "_______         ",
+    "________        ", "_________       ", "__________      ", "___________     ",
+    "____________    ", "_____________   ", "______________  ", "_______________ ",
     "________________",
 };
 
@@ -302,15 +243,15 @@ const char* fader_line(int value) {
 void Panel::test_print_panel_elements() {
     debugprintf("\nPanel faders:\n");
     for (int i = FD_LFO_RATE; i <= FD_OUTPUT_VOLUME; i++) {
-        debugprintf("%-20s | %s %s\n",
-                    fader_names[i], fader_line(faders[i].current), faders[i].active ? "ACTIVE" : "INACT.");
+        debugprintf("%-20s | %s %s\n", fader_names[i], fader_line(faders[i].current),
+                    faders[i].active ? "ACTIVE" : "INACT.");
     }
     delay(500);
 
     debugprintf("\nPanel switches:\n");
     for (int i = SW_AMP_SHAPE; i <= SW_PROG_NUM_16; i++) {
-        debugprintf("%-20s | %-4d [was %-4d]\n",
-                    switch_names[i], switches[i].current, switches[i].last);
+        debugprintf("%-20s | %-4d [was %-4d]\n", switch_names[i], switches[i].current,
+                    switches[i].last);
     }
 }
 
@@ -410,7 +351,8 @@ void Panel::update() {
     // the following can be set directly
     instrSettings[INS_MOD_VCO] = faders[FD_PB_MOD_VCO].current;
     instrSettings[INS_MOD_VCF] = faders[FD_PB_MOD_VCF].current;
-    // printf("%d %d %d %d\n", instrSettings[INS_MOD_VCO], instrSettings[INS_MOD_VCF], instrSettings[INS_PITCHBEND], instrSettings[INS_MODWHEEL]);
+    // printf("%d %d %d %d\n", instrSettings[INS_MOD_VCO], instrSettings[INS_MOD_VCF],
+    // instrSettings[INS_PITCHBEND], instrSettings[INS_MODWHEEL]);
 
     USE_TOGGLE(SW_BEND_OCTAVE, instrSettings[INS_BEND_OCTAVE]);
     leds.setSingle(LED_BEND_OCT, instrSettings[INS_BEND_OCTAVE] ? LED_MODE_ON : LED_MODE_OFF);
@@ -420,7 +362,8 @@ void Panel::update() {
     PlayerState playerState = player.getState();
     int16_t* playerSettings = player.getSettingsList();
 
-    if (playerState == PlayerState::PLSTATE_ARP || playerState == PlayerState::PLSTATE_SEQ_PLAYING) {
+    if (playerState == PlayerState::PLSTATE_ARP ||
+        playerState == PlayerState::PLSTATE_SEQ_PLAYING) {
         USE_TOGGLE(SW_HOLD, playerSettings[PLS_HOLDING]);
         if (isClicked(SW_HOLD)) {
             // clears holding sequence when turned off
@@ -563,6 +506,8 @@ void Panel::update() {
 
             leds.setSingle((PanelLeds)(LED_PATCH_01 + patchNumber), LED_MODE_ON);
             leds.write();
+
+            instr.setUnisonDivisor(1);
         }
     }
     if (isHeld(SW_PROG_STORE)) {
@@ -600,6 +545,7 @@ void Panel::update() {
     if (isClicked(SW_PROG_LOAD_PANEL)) {
         setPanelInputsActivity(true);
         leds.setAllNumbers(LED_MODE_OFF);
+        instr.setUnisonDivisor(1);
     }
 
     if (hasLoadedPatch) {

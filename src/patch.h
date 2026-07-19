@@ -33,8 +33,7 @@ enum PatchSwitches {
 };
 
 class Patch {
-public:
-
+   public:
     // faders range from 0 to 1023
     int16_t faders[PATCH_FD__COUNT__] = {};
     // switches range from 0 to n-1 for n position switches
