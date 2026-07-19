@@ -103,15 +103,18 @@ void Player::setTransposition(int note) {
         return;
     }
 
-    int lowest = noteBuffer[0];
-    for (int i = 1; i < noteBufferSize; i++) {
-        int curr = noteBuffer[i];
-        if (curr >= 0 && curr < lowest) {
-            lowest = curr;
-        }
-    }
+    // SETS LOWEST NOTE TO TRANSPOSE NOTE
+    // int lowest = noteBuffer[0];
+    // for (int i = 1; i < noteBufferSize; i++) {
+    //     int curr = noteBuffer[i];
+    //     if (curr >= 0 && curr < lowest) {
+    //         lowest = curr;
+    //     }
+    // }
+    // keyboardTransposition = note - lowest;
 
-    keyboardTransposition = note - lowest;
+    // SETS FIRST NOTE TO TRANSPOSE NOTE
+    keyboardTransposition = note - noteBuffer[0];
 
     debugprintf("transposing to %d\n", keyboardTransposition);
 }
