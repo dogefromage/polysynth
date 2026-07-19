@@ -377,6 +377,11 @@ void Player::update(float dt) {
 
     float tickDuration = getClockStepSeconds(settings[PLS_RATE]);
     clockTimer.setIntervalMicroseconds((uint32_t)(1000000 * tickDuration));
+
+    if (!settings[PLS_TRANSPOSING]) {
+        keyboardTransposition = 0;
+        // reset transposition immediately if setting lifted
+    }
 }
 
 PlayerState Player::getState() {
