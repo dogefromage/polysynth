@@ -114,7 +114,7 @@ void Voice::update(float dt, Patch* patch, int16_t* settings, float syncedLfoVol
                             patch->switches[SW_VCO_PWM_SOURCE]);
     out_sub = faderLin(patch->faders[FD_SUB_OSCILLATOR]);
     out_resonance = 0.6 * faderLin(patch->faders[FD_RESONANCE]);
-    out_amp = 0.4 * chooseValue(env.level, gate ? 1.0 : 0, 0.0, patch->switches[SW_AMP_SHAPE]);
+    out_amp = 0.4 * chooseValue(gate ? 1.0 : 0, env.level, 0.0, patch->switches[SW_AMP_SHAPE]);
 }
 
 Instrument::Instrument(PanelLedController& leds) : leds(leds) {
