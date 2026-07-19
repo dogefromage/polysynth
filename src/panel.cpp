@@ -50,7 +50,7 @@ void Panel::read() {
     delayMicroseconds(PANEL_MUX_IDLE_MICROS);
 
     switches[SW_SEQ_BLANK].current = !digitalRead(PIN_P_MUX_2);
-    switches[SW_VCO_SAW].current = !digitalRead(PIN_P_MUX_4);
+    switches[SW_VCO_SQUARE].current = !digitalRead(PIN_P_MUX_4);
     faders[FD_OUTPUT_VOLUME].current = analogRead(PIN_P_MUX_5);
     switches[SW_PROG_NUM_08].current = !digitalRead(PIN_P_MUX_6);
 
@@ -89,7 +89,7 @@ void Panel::read() {
     delayMicroseconds(PANEL_MUX_IDLE_MICROS);
 
     switches[SW_SEQ_RECORD].current = !digitalRead(PIN_P_MUX_2);
-    switches[SW_VCO_SQUARE].current = !digitalRead(PIN_P_MUX_4);
+    switches[SW_VCO_SAW].current = !digitalRead(PIN_P_MUX_4);
     switches[SW_AMP_SHAPE].current = discretizeSwitch(PIN_P_MUX_5, 2);
     switches[SW_PROG_NUM_07].current = !digitalRead(PIN_P_MUX_6);
 

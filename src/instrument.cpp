@@ -75,7 +75,7 @@ void GatedLfo::update(float dt, bool gate) {
     if (delayTime > 1.0f / MAXIMUM_AMPLITUDE_SLOPE) {
         amplitudeRate = 1.0f / delayTime;
     }
-    amplitude += amplitudeRate * sgn(amplitudeTarget - amplitude);
+    amplitude += dt * amplitudeRate * sgn(amplitudeTarget - amplitude);
     amplitude = clamp01(amplitude);
 
     previousGate = gate;
@@ -215,22 +215,23 @@ void Instrument::update(float dt) {
     switch (chorusType) {
         case 0b00:
             chorusMix = 0;
+            chorusVolumeFactor = 1;
             break;
         case 0b01:
             chorusMix = 0.8;
-            chorusVolumeFactor = 1.0;
+            chorusVolumeFactor = 0.89;
             chorusLfoLeft.frequency = 0.2;
             chorusLfoRight.frequency = 0.2;
             break;
         case 0b10:
             chorusMix = 0.6;
-            chorusVolumeFactor = 1.0;
+            chorusVolumeFactor = 0.89;
             chorusLfoLeft.frequency = 0.4;
             chorusLfoRight.frequency = 0.4;
             break;
         case 0b11:
             chorusMix = 0.1;
-            chorusVolumeFactor = 0.95;
+            chorusVolumeFactor = 0.87;
             chorusLfoLeft.frequency = 2.7;
             chorusLfoRight.frequency = 2.7;
             break;
@@ -242,7 +243,8 @@ void Instrument::update(float dt) {
 
     float volume_fader_val = settings[INS_VOLUME] / 1024.0f;
     mainVolume = chorusVolumeFactor * volume_fader_val;
-    mainVolume = 0.5 * mainVolume + 0.5;  // everything below 0.5 is basically silent
+    float minVol = 0.25;
+    mainVolume = (1.0f - minVol) * mainVolume + minVol;  // everything below 0.5 is basically silent
 }
 
 void Instrument::scheduleNoteOn(int note, int velocity) {

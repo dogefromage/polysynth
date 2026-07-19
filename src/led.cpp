@@ -25,8 +25,8 @@ void PanelLedController::write() {
         0,
         LED_ARP_EN,
         LED_RECORD,
-        LED_SAW,
         LED_SQUARE,
+        LED_SAW,
         LED_CHORUS_I,
         LED_CHORUS_II,
         LED_PATCH_05,  // 16
@@ -52,8 +52,7 @@ void PanelLedController::write() {
         uint32_t ledPos = ledMapping[i];
         if (ledPos >= 0) {
             LedModes mode = ledState[ledPos];
-            if (mode == LED_MODE_ON ||
-                (mode == LED_MODE_BLINK && blinkState)) {
+            if (mode == LED_MODE_ON || (mode == LED_MODE_BLINK && blinkState)) {
                 buf |= (1u << i);
             }
         }
