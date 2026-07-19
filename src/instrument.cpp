@@ -125,7 +125,7 @@ void Voice::update(float dt, Patch* patch, int16_t* settings, float syncedLfoVol
     float pwm = faderLin(patch->faders[FD_PULSE_WIDTH]);
     out_pitch = note + vibrato * lfoVoltage + pitchBendPitch;
     out_cutoff = vcfFreq + vcfKybd * note + tremolo * lfoVoltage + vcfEnv * env.level;
-    out_pulse = chooseValue(0.5 + 0.5 * env.level * pwm, 0.5 + 0.5 * lfoVoltage * pwm, pwm,
+    out_pulse = chooseValue(0.5 + 0.5 * lfoVoltage * pwm, 0.5 + 0.5 * env.level * pwm, pwm,
                             patch->switches[SW_VCO_PWM_SOURCE]);
     out_sub = faderLin(patch->faders[FD_SUB_OSCILLATOR]);
     out_resonance = 0.6 * faderLin(patch->faders[FD_RESONANCE]);
