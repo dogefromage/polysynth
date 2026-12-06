@@ -1,0 +1,41 @@
+:root {
+  --bg: #16171a;
+  --panel: #1e2024;
+  --panel-raised: #26292e;
+  --border: #33363c;
+  --text: #e4e6ea;
+  --text-dim: #8b9099;
+  --accent: #f0a640;
+
+  --cat-source: #4caf7a;
+  --cat-io: #b8bcc4;
+  --cat-math: #4a90d9;
+  --cat-shape: #8e6fd8;
+  --cat-logic: #d9b24a;
+  --cat-generator: #e0783a;
+  --cat-analog: #5d6169;
+
+  color-scheme: dark;
+  font-family: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-size: 12px;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+}
+
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
