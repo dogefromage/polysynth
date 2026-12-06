@@ -67,3 +67,54 @@ void midiSetHandleContinue(void (*callback)(void)) {
     MIDI.setHandleContinue(callback);
     usbMIDI.setHandleContinue(callback);
 }
+
+// SYSEX: USB MIDI delivers long messages in chunks, which are collected here.
+// DIN MIDI is limited to the MIDI library's 128 byte SysEx buffer.
+
+#define SYSEX_BUFFER_SIZE 4096
+
+static uint8_t sysexBuffer[SYSEX_BUFFER_SIZE];
+static size_t sysexLength = 0;
+static bool sysexOverflow = false;
+static void (*sysexCallback)(const uint8_t* data, size_t length) = nullptr;
+
+static void sysexAppend(const uint8_t* data, size_t length) {
+    for (size_t i = 0; i < length; i++) {
+        uint8_t b = data[i];
+        if (b == 0xF0) {
+            // start of a new message
+            sysexLength = 0;
+            sysexOverflow = false;
+        } else if (b != 0xF7) {
+            if (sysexLength < SYSEX_BUFFER_SIZE) {
+                sysexBuffer[sysexLength++] = b;
+            } else {
+                sysexOverflow = true;
+            }
+        }
+    }
+}
+
+static void sysexFinish() {
+    if (sysexOverflow) {
+        debugprintf("MIDI sysex too long, dropped\n");
+    } else if (sysexCallback) {
+        sysexCallback(sysexBuffer, sysexLength);
+    }
+    sysexLength = 0;
+    sysexOverflow = false;
+}
+
+void midiSetHandleSysex(void (*callback)(const uint8_t* data, size_t length)) {
+    sysexCallback = callback;
+    usbMIDI.setHandleSystemExclusive([](const uint8_t* data, uint16_t length, bool complete) {
+        sysexAppend(data, length);
+        if (complete) {
+            sysexFinish();
+        }
+    });
+    MIDI.setHandleSystemExclusive([](byte* data, unsigned length) {
+        sysexAppend(data, length);
+        sysexFinish();
+    });
+}

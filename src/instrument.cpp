@@ -93,50 +93,35 @@ void GatedLfo::update(float dt, bool gate) {
     }
 }
 
-void Voice::update(float dt, Patch* patch, int16_t* settings, float syncedLfoVoltage,
-                   float pitchBend, float modWheel) {
-    env.attack = 10 * faderLog(patch->faders[FD_ATTACK]);
-    env.decay = 10 * faderLog(patch->faders[FD_DECAY]);
-    env.sustain = faderLin(patch->faders[FD_SUSTAIN]);
-    env.release = 10 * faderLog(patch->faders[FD_RELEASE]);
-
-    lfo.frequency = 20 * faderLog(patch->faders[FD_LFO_RATE]);
-    lfo.delayTime = 5 * faderLog(patch->faders[FD_LFO_DELAY]);
+void Voice::update(float dt, int index, const Routing& routing, float* inputs) {
+    // generators run first with the parameters the routing set on the previous tick,
+    // so gate changes and modulation levels still take effect within this tick
     lfo.update(dt, gate);
-
-    float lfoVoltage = patch->switches[SW_LFO_SYNC] ? lfo.level : syncedLfoVoltage;
-
     env.update(dt, gate);
 
-    float vcoLfo = 30 * faderLog(patch->faders[FD_VIBRATO]);
-    float vcfFreq = lerp(faderLin(patch->faders[FD_CUTOFF]), -20, 60);
-    float vcfKybd = faderLinSnap(patch->faders[FD_FILTER_KEYTRACK], 0.05);
-    float vcfLfo = 30 * faderLog(patch->faders[FD_FILTER_LFO]);
-    float vcfEnv = 80 * faderLin(patch->faders[FD_FILTER_ENVELOPE]);
+    inputs[IN_VOICE_NOTE] = note;
+    inputs[IN_VOICE_VELOCITY] = velocity / 127.0f;
+    inputs[IN_VOICE_GATE] = gate ? 1.0f : 0.0f;
+    inputs[IN_VOICE_INDEX] = index;
+    inputs[IN_ENV_LEVEL] = env.level;
+    inputs[IN_LFO_LEVEL] = lfo.level;
 
-    float modVibratoFactor = 25 * faderLog(settings[INS_MOD_VCO]);
-    float modTremoloFactor = 60 * faderLog(settings[INS_MOD_VCF]);
-    float vibrato = vcoLfo + modVibratoFactor * modWheel;
-    float tremolo = vcfLfo + modTremoloFactor * modWheel;
+    float outputs[OUT__COUNT__];
+    routing.runVoice(inputs, outputs);
 
-    float pitchBendRange = 2.0f;
-    if (settings[INS_BEND_OCTAVE]) {
-        if (pitchBend < 0) {
-            pitchBendRange = 36.0f;  // experiment
-        } else {
-            pitchBendRange = 12.0f;
-        }
-    }
-    float pitchBendPitch = pitchBend * pitchBendRange;
+    env.attack = fmaxf(0, outputs[OUT_ENV_ATTACK]);
+    env.decay = fmaxf(0, outputs[OUT_ENV_DECAY]);
+    env.sustain = outputs[OUT_ENV_SUSTAIN];
+    env.release = fmaxf(0, outputs[OUT_ENV_RELEASE]);
+    lfo.frequency = outputs[OUT_LFO_RATE];
+    lfo.delayTime = fmaxf(0, outputs[OUT_LFO_DELAY]);
 
-    float pwm = faderLin(patch->faders[FD_PULSE_WIDTH]);
-    out_pitch = note + vibrato * lfoVoltage + pitchBendPitch;
-    out_cutoff = vcfFreq + vcfKybd * note + tremolo * lfoVoltage + vcfEnv * env.level;
-    out_pulse = chooseValue(0.5 + 0.5 * lfoVoltage * pwm, 0.5 + 0.5 * env.level * pwm, pwm,
-                            patch->switches[SW_VCO_PWM_SOURCE]);
-    out_sub = faderLin(patch->faders[FD_SUB_OSCILLATOR]);
-    out_resonance = 0.6 * faderLin(patch->faders[FD_RESONANCE]);
-    out_amp = 0.4 * chooseValue(gate ? 1.0 : 0, env.level, 0.0, patch->switches[SW_AMP_SHAPE]);
+    out_pitch = outputs[OUT_VCO_PITCH];
+    out_cutoff = outputs[OUT_VCF_CUTOFF];
+    out_pulse = outputs[OUT_VCO_PULSE_WIDTH];
+    out_sub = outputs[OUT_VCO_SUB_LEVEL];
+    out_resonance = outputs[OUT_VCF_RESONANCE];
+    out_amp = outputs[OUT_VCA_AMP];
 }
 
 Instrument::Instrument(PanelLedController& leds) : leds(leds) {
@@ -157,14 +142,11 @@ Instrument::Instrument(PanelLedController& leds) : leds(leds) {
 }
 
 void Instrument::update(float dt) {
-    // must match implementation in voice
-    syncedLfo.frequency = 20 * faderLog(patch.faders[FD_LFO_RATE]);
-    syncedLfo.delayTime = 5 * faderLog(patch.faders[FD_LFO_DELAY]);
-
     bool anyGate = false;
     for (int i = 0; i < ACTIVE_VOICES; i++) {
         anyGate = anyGate || voices[i].gate;
     }
+    // parameters were set by the global program on the previous tick
     syncedLfo.update(dt, anyGate);
 
     int numVirtualVoices = ACTIVE_VOICES / unisonDivisor;
@@ -192,59 +174,61 @@ void Instrument::update(float dt) {
     modWheel *= 1.0 / (1.0 - modWheelThreshold);
     modWheel = clamp(modWheel, 0.0, 1.0);
 
+    // ROUTING INPUTS, faders scaled to 0..1
+    float inputs[IN__COUNT__] = {};
+    for (int i = 0; i < PATCH_FD__COUNT__; i++) {
+        inputs[IN_FIRST_FADER + i] = faderLin(patch.faders[i]);
+    }
+    inputs[IN_FADER_MOD_VCO] = faderLin(settings[INS_MOD_VCO]);
+    inputs[IN_FADER_MOD_VCF] = faderLin(settings[INS_MOD_VCF]);
+    inputs[IN_FADER_VOLUME] = faderLin(settings[INS_VOLUME]);
+    for (int i = 0; i < PATCH_SW__COUNT__; i++) {
+        inputs[IN_FIRST_SWITCH + i] = patch.switches[i];
+    }
+    inputs[IN_SWITCH_BEND_OCTAVE] = settings[INS_BEND_OCTAVE];
+    inputs[IN_CTRL_MOD_WHEEL] = modWheel;
+    inputs[IN_CTRL_PITCH_BEND] = pitchBend;
+    inputs[IN_CTRL_AFTERTOUCH] = 0;  // not implemented yet
+    inputs[IN_SYNCED_LFO_LEVEL] = syncedLfo.level;
+
+    // GLOBAL PROGRAM
+    float outputs[OUT__COUNT__];
+    routing.runGlobal(inputs, outputs);
+
+    syncedLfo.frequency = outputs[OUT_SYNCED_LFO_RATE];
+    syncedLfo.delayTime = fmaxf(0, outputs[OUT_SYNCED_LFO_DELAY]);
+    for (int i = 0; i < 4; i++) {
+        inputs[IN_SEND_1 + i] = outputs[OUT_SEND_1 + i];
+    }
+
+    // VOICE PROGRAM
     for (int i = 0; i < ACTIVE_VOICES; i++) {
         // debugprintf("%u, %u, %u\n", i, voices[i].note, voices[i].gate);
-        voices[i].update(dt, &patch, settings, syncedLfo.level, pitchBend, modWheel);
+        voices[i].update(dt, i, routing, inputs);
     }
 
-    int square = patch.switches[SW_VCO_SQUARE] & 1;
-    int saw = patch.switches[SW_VCO_SAW] & 1;
+    int square = outputs[OUT_WAVE_SQUARE] > 0.5f;
+    int saw = outputs[OUT_WAVE_SAW] > 0.5f;
     mixer = (saw << 1) | square;
 
-    int chorus1 = patch.switches[SW_CHORUS_I] & 1;
-    int chorus2 = patch.switches[SW_CHORUS_II] & 1;
+    // LEDs keep showing the panel toggles, independent of the routing
+    leds.setSingle(LED_SQUARE, (patch.switches[SW_VCO_SQUARE] & 1) ? LED_MODE_ON : LED_MODE_OFF);
+    leds.setSingle(LED_SAW, (patch.switches[SW_VCO_SAW] & 1) ? LED_MODE_ON : LED_MODE_OFF);
+    leds.setSingle(LED_CHORUS_I, (patch.switches[SW_CHORUS_I] & 1) ? LED_MODE_ON : LED_MODE_OFF);
+    leds.setSingle(LED_CHORUS_II, (patch.switches[SW_CHORUS_II] & 1) ? LED_MODE_ON : LED_MODE_OFF);
 
-    leds.setSingle(LED_SQUARE, square ? LED_MODE_ON : LED_MODE_OFF);
-    leds.setSingle(LED_SAW, saw ? LED_MODE_ON : LED_MODE_OFF);
-    leds.setSingle(LED_CHORUS_I, chorus1 ? LED_MODE_ON : LED_MODE_OFF);
-    leds.setSingle(LED_CHORUS_II, chorus2 ? LED_MODE_ON : LED_MODE_OFF);
-
-    float chorusVolumeFactor = 1;
-    // chorus
-    chorusType = (chorus2 << 1) | chorus1;
-    switch (chorusType) {
-        case 0b00:
-            chorusMix = 0;
-            chorusVolumeFactor = 1;
-            break;
-        case 0b01:
-            chorusMix = 0.8;
-            chorusVolumeFactor = 0.89;
-            chorusLfoLeft.frequency = 0.2;
-            chorusLfoRight.frequency = 0.2;
-            break;
-        case 0b10:
-            chorusMix = 0.6;
-            chorusVolumeFactor = 0.89;
-            chorusLfoLeft.frequency = 0.4;
-            chorusLfoRight.frequency = 0.4;
-            break;
-        case 0b11:
-            chorusMix = 0.1;
-            chorusVolumeFactor = 0.87;
-            chorusLfoLeft.frequency = 2.7;
-            chorusLfoRight.frequency = 2.7;
-            break;
-    }
+    // chorus, write() only distinguishes on and off
+    chorusType = outputs[OUT_CHORUS_ENABLE] > 0.5f ? 1 : 0;
+    chorusMix = outputs[OUT_CHORUS_MIX];
+    chorusLfoLeft.frequency = outputs[OUT_CHORUS_RATE];
+    chorusLfoRight.frequency = outputs[OUT_CHORUS_RATE];
     chorusLfoRight.x = chorusLfoLeft.x + 0.5 * M_PI;
 
     chorusLfoLeft.update(dt, false);
     chorusLfoRight.update(dt, false);
 
-    float volume_fader_val = settings[INS_VOLUME] / 1024.0f;
-    mainVolume = chorusVolumeFactor * volume_fader_val;
-    float minVol = 0.25;
-    mainVolume = (1.0f - minVol) * mainVolume + minVol;  // everything below 0.5 is basically silent
+    // includes the chorus volume compensation and the 0.25 floor of the default routing
+    mainVolume = outputs[OUT_MASTER_VOLUME];
 }
 
 void Instrument::scheduleNoteOn(int note, int velocity) {
@@ -505,6 +489,10 @@ void Instrument::write() {
 
 Patch& Instrument::getPatch() {
     return patch;
+}
+
+Routing& Instrument::getRouting() {
+    return routing;
 }
 
 Voice& Instrument::getVoice(int i) {

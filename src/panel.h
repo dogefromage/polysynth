@@ -78,13 +78,13 @@ class Panel {
     bool isClickedEarly(int switchIndex);
     bool isHeld(int switchIndex);
     int getClickedNumber();
-    void setPanelInputsActivity(bool active);
 
    public:
     Panel(Instrument&, Player&, PanelLedController&);
 
     void read();
     void update();
+    void setPanelInputsActivity(bool active);
 
     void test_print_raw_matrix();
     void test_print_panel_elements();

@@ -2,6 +2,7 @@
 #include "config.h"
 #include "led.h"
 #include "patch.h"
+#include "routing.h"
 
 #define VOICE_COUNT 8
 
@@ -67,8 +68,8 @@ struct Voice {
     TuningCorrection pitch_correction, cutoff_correction;
     float volume_correction = 1;
 
-    void update(float dt, Patch* patch, int16_t* settings, float syncedLfoLevel, float pitchBend,
-                float modWheel);
+    // inputs holds the shared routing inputs, the voice fills in its own
+    void update(float dt, int index, const Routing& routing, float* inputs);
 };
 
 class Instrument {
@@ -87,6 +88,7 @@ class Instrument {
 
     int16_t settings[INS__COUNT__];
     Patch patch;
+    Routing routing;
 
     float measureFrequency(int voiceIndex, float semis, bool isFilter);
     int findTuningProfile(int voiceIndex, float semis_a, float semis_b, bool isFilter);
@@ -94,6 +96,7 @@ class Instrument {
    public:
     Instrument(PanelLedController& leds);
     Patch& getPatch();
+    Routing& getRouting();
     Voice& getVoice(int i);
     int16_t* getSettings();
 

@@ -543,6 +543,7 @@ void Panel::update() {
         }
     }
     if (isClicked(SW_PROG_LOAD_PANEL)) {
+        instr.getRouting().loadDefault();
         setPanelInputsActivity(true);
         leds.setAllNumbers(LED_MODE_OFF);
         instr.setUnisonDivisor(1);
@@ -550,6 +551,8 @@ void Panel::update() {
 
     if (hasLoadedPatch) {
         instr.getPatch() = loadedPatch;
+        // stored patches always use the default routing
+        instr.getRouting().loadDefault();
     }
 
     for (int i = 0; i < PANEL_FD__COUNT__; i++) {

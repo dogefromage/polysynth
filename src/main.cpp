@@ -136,6 +136,14 @@ void setup() {
 
     player.init();
 
+    // routing uploads from the editor switch the synth to a custom routing,
+    // faders go inactive as when loading a stored patch
+    midiSetHandleSysex([](const uint8_t* data, size_t length) {
+        if (instr.getRouting().loadFromSysex(data, length)) {
+            panel.setPanelInputsActivity(false);
+        }
+    });
+
     delay(1000);  // warm-up
     instr.load_tuning();
     // instr.tune();
