@@ -130,7 +130,9 @@ void setup() {
     printf("Hello! starting setup...");
 
     pin_setup();
-    analogReadAveraging(4);  // values from 1-4 https://forum.pjrc.com/index.php?threads/analog-read-on-teensy-4-0-slower-compared-to-teensy-3-6.57683/
+    analogReadAveraging(
+        4);  // values from 1-4
+             // https://forum.pjrc.com/index.php?threads/analog-read-on-teensy-4-0-slower-compared-to-teensy-3-6.57683/
 
     player.init();
 
@@ -192,7 +194,7 @@ void loop() {
 
     instr.update(dt);
     instr.write();
-    delayMicroseconds(5000);
+    // delayMicroseconds(5000);
 
     leds.update(dt);
     leds.write();
